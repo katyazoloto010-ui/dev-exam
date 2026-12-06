@@ -32,6 +32,9 @@ window.ExamEditor = {
     textarea.closest('.code-editor-box').append(host);
     const model = monaco.editor.createModel(textarea.value, language,
       monaco.Uri.parse(`inmemory://exam/${textarea.id}.${language === 'html' ? 'html' : 'css'}`));
+    // Keep token data current before completion listeners inspect a replaced document.
+    // This hook is covered by the full-selection replacement regression test.
+    model.onDidChangeContent(() => model.tokenization.forceTokenization(model.getLineCount()));
     const editor = monaco.editor.create(host, {
       model, automaticLayout: true, minimap: { enabled: false },
       fontSize: 14, lineHeight: 22, tabSize: 2, insertSpaces: true,
@@ -61,7 +64,8 @@ window.ExamEditor = {
     model.onDidChangeContent(() => {
       if (syncing) return;
       textarea.value = model.getValue();
-      onChange();
+      // Let Monaco finish updating its tokens before application UI synchronization.
+      queueMicrotask(onChange);
     });
     const sync = () => {
       if (textarea.value !== model.getValue()) {
@@ -69,7 +73,9 @@ window.ExamEditor = {
         model.setValue(textarea.value);
         syncing = false;
       }
-      editor.updateOptions({ readOnly: textarea.readOnly });
+      if (editor.getOption(monaco.editor.EditorOption.readOnly) !== textarea.readOnly) {
+        editor.updateOptions({ readOnly: textarea.readOnly });
+      }
     };
     editors.set(textarea.id, { editor, model, sync });
     textarea.closest('.code-editor-box').classList.add('monaco-ready');

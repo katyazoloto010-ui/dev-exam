@@ -33,6 +33,7 @@ test('offline HTML/CSS completion, typing, formatting, search, undo and restorat
   await task(page, 2);
   const html = editor(page, 'code-task2-html');
   await html.click();
+  await page.keyboard.press('Control+a');
   await page.keyboard.type('<di');
   await expect(html.locator('.suggest-widget')).toBeVisible();
   await expect(html.locator('.suggest-widget')).toContainText('div');
