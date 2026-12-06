@@ -62,7 +62,10 @@
   }
   function keydown(event) {
     if (!active()) return;
-    const key = event.key.toLowerCase();
+    // Match physical keys as well: in a Russian layout KeyI produces «Ш».
+    const key = /^Key[A-Z]$/.test(event.code)
+      ? event.code.slice(3).toLowerCase()
+      : event.key.toLowerCase();
     const tools = key === 'f12' ||
       (event.ctrlKey && event.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) ||
       (event.metaKey && event.altKey && ['i', 'j', 'c'].includes(key)) ||

@@ -18,7 +18,16 @@ test('fullscreen entry, exit warning, keyboard and context-menu capture, report 
   await page.keyboard.press('F12');
   await expect(page.locator('#guard-message')).toContainText('инструменты разработчика');
   await page.locator('#guard-dismiss').click();
+  await page.keyboard.press('Control+Shift+i');
+  await expect(page.locator('#exam-guard-alert')).toBeVisible();
+  await expect(page.locator('#guard-message')).toContainText('инструменты разработчика');
+  await page.locator('#guard-dismiss').click();
   await page.locator('.tab-btn[data-task="2"]').click();
+  const editorShortcutPrevented = await page.locator('#code-task2-html').locator('..').locator('.monaco-editor textarea').first().evaluate(el =>
+    !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Ш', code: 'KeyI', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })));
+  expect(editorShortcutPrevented).toBe(true);
+  await expect(page.locator('#exam-guard-alert')).toBeVisible();
+  await page.locator('#guard-dismiss').click();
   const countBeforeRightClick = (await stored(page)).securityEvents.length;
   await page.locator('#code-task2-html').locator('..').locator('.monaco-editor').click({ button: 'right' });
   await expect(page.locator('#context-menu-notice')).toBeVisible();
@@ -34,6 +43,11 @@ test('fullscreen entry, exit warning, keyboard and context-menu capture, report 
   });
   await expect(page.frameLocator('#preview-task2').locator('h1')).toHaveText('Предпросмотр');
   await page.frameLocator('#preview-task2').locator('body').click();
+  const previewShortcutPrevented = await page.frameLocator('#preview-task2').locator('body').evaluate(el =>
+    !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Ш', code: 'KeyI', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })));
+  expect(previewShortcutPrevented).toBe(true);
+  await expect(page.locator('#exam-guard-alert')).toBeVisible();
+  await page.locator('#guard-dismiss').click();
   // Focus within the exam iframe must not be classified as leaving the browser.
   await page.waitForTimeout(300);
   expect((await stored(page)).tabSwitches).toBe(0);
