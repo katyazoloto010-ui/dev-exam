@@ -50,7 +50,7 @@
         </div>
 
         <div class="notice-box">
-          <strong>Правила экзамена:</strong> по кнопке начала откроется полноэкранный режим и начнётся отсчёт 60:00. Выход из полного экрана, скрытие страницы, потеря фокуса окна, ПКМ и сочетания открытия инструментов разработчика фиксируются в журнале попытки. Журнал включается в файл результата. Прогресс сохраняется после обновления страницы.
+          <strong>Правила экзамена:</strong> по кнопке начала откроется полноэкранный режим и начнётся отсчёт 60:00. Выход из полного экрана, скрытие страницы, потеря фокуса окна и сочетания открытия инструментов разработчика фиксируются в журнале попытки. ПКМ отключён: при нажатии появится предупреждение без записи в журнал. Журнал включается в файл результата. Прогресс сохраняется после обновления страницы.
         </div>
 
         <button type="submit" id="btn-start-exam" class="btn btn-primary btn-lg">Начать экзамен</button>
@@ -466,6 +466,11 @@
   <!-- Уведомления -->
   <div id="toast-container" class="toast-container"></div>
 
+  <aside id="context-menu-notice" class="context-menu-notice" role="status" aria-live="polite" hidden>
+    <strong>Контекстное меню отключено</strong>
+    <p>Во время экзамена используйте левую кнопку мыши. Это нажатие не записывается в журнал.</p>
+    <button id="context-menu-dismiss" type="button" class="btn btn-outline btn-sm">Понятно</button>
+  </aside>
   <aside id="exam-guard-alert" class="exam-guard-alert" role="alert" aria-live="assertive" hidden>
     <strong>Действие записано</strong>
     <p id="guard-message"></p>

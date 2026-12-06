@@ -3,6 +3,7 @@
   let context;
   let departure = null;
   let departureTimer;
+  let contextNoticeTimer;
   let fullScreenWasActive = false;
   const recent = new Map();
   const labels = {
@@ -19,7 +20,7 @@
   function record(type, details = '') {
     if (!active()) return null;
     const now = Date.now();
-    if (['context_menu', 'devtools_shortcut'].includes(type) && now - (recent.get(type) || 0) < 1000) return null;
+    if (type === 'devtools_shortcut' && now - (recent.get(type) || 0) < 1000) return null;
     recent.set(type, now);
     const event = { type, label: labels[type] || type, time: new Date(now).toISOString(), details };
     (state().securityEvents ||= []).push(event);
@@ -30,6 +31,7 @@
   }
   function warn(type, details) {
     if (!active()) return;
+    document.getElementById('context-menu-notice').hidden = true;
     record(type, details);
     document.body.classList.add('exam-security-alert');
     document.getElementById('guard-message').textContent = labels[type] || type;
@@ -77,7 +79,12 @@
       if (!active()) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      warn('context_menu');
+      // A blocked right click is only a reminder, never a recorded incident.
+      if (!document.getElementById('exam-guard-alert').hidden) return;
+      const notice = document.getElementById('context-menu-notice');
+      notice.hidden = false;
+      clearTimeout(contextNoticeTimer);
+      contextNoticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
     }, true);
   }
   async function enterFullscreen() {
@@ -99,6 +106,9 @@
     init(options) {
       context = options;
       bindDocument(document);
+      document.getElementById('context-menu-dismiss').addEventListener('click', () => {
+        document.getElementById('context-menu-notice').hidden = true;
+      });
       document.getElementById('guard-return').addEventListener('click', enterFullscreen);
       document.getElementById('guard-dismiss').addEventListener('click', () => {
         document.getElementById('exam-guard-alert').hidden = true;
@@ -123,6 +133,7 @@
     },
     bindDocument,
     start() {
+      document.getElementById('context-menu-notice').hidden = true;
       departure = null;
       recent.clear();
       document.getElementById('guard-count').textContent = '0';
@@ -138,6 +149,8 @@
       warn('page_reloaded');
     },
     finish() {
+      clearTimeout(contextNoticeTimer);
+      document.getElementById('context-menu-notice').hidden = true;
       returned();
       clearTimeout(departureTimer);
       document.getElementById('exam-guard-alert').hidden = true;
