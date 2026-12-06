@@ -1287,6 +1287,9 @@
   }
 
   function renderResultsScreen() {
+    // MutationObserver callbacks run after this function returns. Disconnect while
+    // rebuilding the certificate so our own changes cannot trigger a render loop.
+    tamperObserver?.disconnect();
     const report = state.signedReport || buildSignedReportFromState();
     lockedReportSnapshot = JSON.parse(JSON.stringify(report));
 
@@ -1334,6 +1337,7 @@
         .join("");
     } finally {
       isRestoringCertificate = false;
+      observeCertificateChanges();
     }
   }
 
@@ -1391,10 +1395,16 @@
 
     tamperObserver = new MutationObserver(() => {
       if (isRestoringCertificate) return;
-      tamperAlertTriggered = true;
-      renderResultsScreen();
+      // Opening details or focusing buttons is not a change to the result data.
+      checkCertificateIntegrity();
     });
+    observeCertificateChanges();
+    tamperInterval = setInterval(checkCertificateIntegrity, 500);
+  }
 
+  function observeCertificateChanges() {
+    const certEl = document.getElementById('results-certificate');
+    if (!tamperObserver || !certEl) return;
     tamperObserver.observe(certEl, {
       childList: true,
       subtree: true,
@@ -1402,7 +1412,6 @@
       attributes: true
     });
 
-    tamperInterval = setInterval(checkCertificateIntegrity, 500);
   }
 
   function stopTamperGuard() {
