@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Экзаменационная платформа: HTML5 и CSS3</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/editor/editor.css">
+</head>
+<body>
+  <!-- Экран входа -->
+  <section id="start-screen" class="screen active">
+    <div class="start-container">
+      <div class="brand-badge">АВТОНОМНАЯ АТТЕСТАЦИОННАЯ СИСТЕМА</div>
+      <h1>Итоговый экзамен по HTML5 и CSS3</h1>
+      <p class="subtitle">Локальная среда тестирования и автоматической проверки вёрстки</p>
+
+      <div class="exam-rules-grid">
+        <div class="rule-card">
+          <div class="rule-value">60 мин</div>
+          <div class="rule-label">Время на выполнение</div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-value">100 б.</div>
+          <div class="rule-label">Максимальный балл</div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-value">5 частей</div>
+          <div class="rule-label">Тест и практика</div>
+        </div>
+      </div>
+
+      <form id="start-form" class="start-form" novalidate>
+        <div class="form-group">
+          <label for="student-fio">Фамилия Имя Отчество <span class="required">*</span></label>
+          <input type="text" id="student-fio" placeholder="Например: Иванов Иван Иванович" autocomplete="off" required>
+        </div>
+
+        <div class="form-group">
+          <label for="student-group">Учебная группа <span class="required">*</span></label>
+          <input type="text" id="student-group" placeholder="Например: ИС-21" autocomplete="off" required>
+        </div>
+
+        <div class="variant-box">
+          <div class="variant-info">
+            <span class="variant-caption">Назначенный вариант:</span>
+            <strong id="assigned-variant-label" class="variant-pill">Вариант 1</strong>
+          </div>
+          <button type="button" id="btn-change-variant" class="btn-link-muted">Сменить вручную (PIN)</button>
+        </div>
+
+        <div class="notice-box">
+          <strong>Правила экзамена:</strong> по кнопке начала откроется полноэкранный режим и начнётся отсчёт 60:00. Выход из полного экрана, скрытие страницы, потеря фокуса окна, ПКМ и сочетания открытия инструментов разработчика фиксируются в журнале попытки. Журнал включается в файл результата. Прогресс сохраняется после обновления страницы.
+        </div>
+
+        <button type="submit" id="btn-start-exam" class="btn btn-primary btn-lg">Начать экзамен</button>
+      </form>
+
+      <div class="start-footer">
+        <button type="button" id="btn-open-teacher" class="btn-subtle">Режим преподавателя</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Основной экран экзамена -->
+  <section id="exam-screen" class="screen">
+    <header class="exam-header">
+      <div class="header-left">
+        <div class="student-chip">
+          <span id="hdr-student-name" class="student-name">—</span>
+          <span class="sep">|</span>
+          <span id="hdr-student-group">—</span>
+          <span class="sep">|</span>
+          <span id="hdr-student-variant" class="badge-variant">Вариант —</span>
+        </div>
+      </div>
+
+      <nav class="task-tabs" aria-label="Задания экзамена">
+        <button type="button" class="tab-btn active" data-task="1">
+          <span class="tab-num">1</span> Тест <span class="tab-pts">20б</span>
+        </button>
+        <button type="button" class="tab-btn" data-task="2">
+          <span class="tab-num">2</span> HTML <span class="tab-pts">15б</span>
+        </button>
+        <button type="button" class="tab-btn" data-task="3">
+          <span class="tab-num">3</span> Карточка <span class="tab-pts">15б</span>
+        </button>
+        <button type="button" class="tab-btn" data-task="4">
+          <span class="tab-num">4</span> Flexbox <span class="tab-pts">20б</span>
+        </button>
+        <button type="button" class="tab-btn" data-task="5">
+          <span class="tab-num">5</span> Макет <span class="tab-pts">30б</span>
+        </button>
+      </nav>
+
+      <div class="header-right">
+        <span class="guard-counter" title="События в журнале попытки">События: <strong id="guard-count">0</strong></span>
+        <span id="review-mode-badge" class="review-mode-badge hidden">Просмотр (только чтение)</span>
+        <div id="timer-box" class="timer-box" title="Оставшееся время">
+          <span class="timer-label">Время:</span>
+          <span id="timer-display">60:00</span>
+        </div>
+        <button type="button" id="btn-back-to-results" class="btn btn-primary btn-sm hidden">Вернуться к итогам</button>
+        <button type="button" id="btn-reset-exam" class="btn btn-outline btn-sm" title="Сбросить прогресс / Начать заново">Сброс</button>
+        <button type="button" id="btn-finish-exam" class="btn btn-danger btn-sm">Завершить экзамен</button>
+      </div>
+    </header>
+
+    <main class="exam-workspace">
+      <!-- Задание 1: Тест -->
+      <div id="view-task1" class="task-view active">
+        <div class="quiz-container">
+          <div class="task-banner">
+            <div>
+              <h2>Задание 1. Теоретический тест</h2>
+              <p>Выберите один правильный ответ для каждого из 10 вопросов (по 2 балла за вопрос, максимум 20 баллов).</p>
+            </div>
+            <div id="quiz-progress-badge" class="progress-badge">Отвечено: 0 / 10</div>
+          </div>
+          <div id="quiz-questions-list" class="quiz-list"></div>
+        </div>
+      </div>
+
+      <!-- Задание 2: HTML-структура -->
+      <div id="view-task2" class="task-view">
+        <div class="split-workspace">
+          <div class="pane-left">
+            <div class="task-spec-card">
+              <div class="spec-header">
+                <h2>Задание 2. HTML-структура <span class="pts-tag">15 баллов</span></h2>
+              </div>
+              <p id="t2-desc" class="spec-desc"></p>
+              <ul id="t2-reqs" class="req-list"></ul>
+            </div>
+
+            <div class="editor-wrapper">
+              <div class="editor-bar">
+                <span class="editor-lang">HTML</span>
+                <span class="editor-hint">Tab — отступ (2 пробела)</span>
+              </div>
+              <div class="code-editor-box">
+                <div class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-task2-html" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-right">
+            <div class="preview-bar">
+              <span>Предпросмотр результата</span>
+              <button type="button" class="btn btn-check btn-sm" data-check="2">Проверить решение</button>
+            </div>
+            <div class="iframe-wrap">
+              <iframe id="preview-task2" title="Предпросмотр Задания 2"></iframe>
+            </div>
+            <div id="check-result-2" class="check-panel hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Задание 3: Оформление карточки -->
+      <div id="view-task3" class="task-view">
+        <div class="split-workspace">
+          <div class="pane-left">
+            <div class="task-spec-card">
+              <div class="spec-header">
+                <h2 id="t3-title">Задание 3. Оформление карточки <span class="pts-tag">15 баллов</span></h2>
+              </div>
+              <p id="t3-desc" class="spec-desc"></p>
+              <ul id="t3-reqs" class="req-list"></ul>
+              <div class="readonly-code-block">
+                <div class="readonly-label">Готовый HTML (только для чтения):</div>
+                <pre id="t3-readonly-html"></pre>
+              </div>
+            </div>
+
+            <div class="editor-wrapper">
+              <div class="editor-bar">
+                <span class="editor-lang">CSS</span>
+                <span class="editor-hint">Tab — отступ (2 пробела)</span>
+              </div>
+              <div class="code-editor-box">
+                <div class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-task3-css" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-right">
+            <div class="preview-bar">
+              <span>Предпросмотр карточки</span>
+              <button type="button" class="btn btn-check btn-sm" data-check="3">Проверить решение</button>
+            </div>
+            <div class="iframe-wrap">
+              <iframe id="preview-task3" title="Предпросмотр Задания 3"></iframe>
+            </div>
+            <div id="check-result-3" class="check-panel hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Задание 4: Flexbox -->
+      <div id="view-task4" class="task-view">
+        <div class="split-workspace">
+          <div class="pane-left">
+            <div class="task-spec-card">
+              <div class="spec-header">
+                <h2 id="t4-title">Задание 4. Flexbox <span class="pts-tag">20 баллов</span></h2>
+              </div>
+              <p id="t4-desc" class="spec-desc"></p>
+              <ul id="t4-reqs" class="req-list"></ul>
+              <div class="readonly-code-block">
+                <div class="readonly-label">Готовый HTML (только для чтения):</div>
+                <pre id="t4-readonly-html"></pre>
+              </div>
+            </div>
+
+            <div class="editor-wrapper">
+              <div class="editor-bar">
+                <span class="editor-lang">CSS</span>
+                <span class="editor-hint">Tab — отступ (2 пробела)</span>
+              </div>
+              <div class="code-editor-box">
+                <div class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-task4-css" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-right">
+            <div class="preview-bar">
+              <span>Предпросмотр Flexbox</span>
+              <div class="preview-actions">
+                <button type="button" id="btn-toggle-mockup-4" class="btn btn-outline btn-sm">Показать образец макета</button>
+                <button type="button" class="btn btn-check btn-sm" data-check="4">Проверить решение</button>
+              </div>
+            </div>
+            <div id="mockup-box-4" class="mockup-container hidden">
+              <div class="mockup-label">Образец макета (эталон)</div>
+              <div id="mockup-render-4" class="mockup-stage"></div>
+            </div>
+            <div class="iframe-wrap">
+              <iframe id="preview-task4" title="Предпросмотр Задания 4"></iframe>
+            </div>
+            <div id="check-result-4" class="check-panel hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Задание 5: Вёрстка по макету -->
+      <div id="view-task5" class="task-view">
+        <div class="split-workspace split-workspace-wide">
+          <div class="pane-left">
+            <div class="task-spec-card compact-spec">
+              <div class="spec-header">
+                <h2 id="t5-title">Задание 5. Вёрстка по макету <span class="pts-tag">30 баллов</span></h2>
+              </div>
+              <p id="t5-desc" class="spec-desc"></p>
+              <ul id="t5-reqs" class="req-list"></ul>
+            </div>
+
+            <div class="editor-tabs-bar">
+              <button type="button" class="editor-tab-btn active" data-editor-tab="html">index.html</button>
+              <button type="button" class="editor-tab-btn" data-editor-tab="css">style.css</button>
+              <span class="editor-hint">Tab — отступ (2 пробела)</span>
+            </div>
+
+            <div id="t5-editor-html-wrap" class="editor-wrapper editor-tab-pane active">
+              <div class="code-editor-box">
+                <div class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-task5-html" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+
+            <div id="t5-editor-css-wrap" class="editor-wrapper editor-tab-pane">
+              <div class="code-editor-box">
+                <div class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-task5-css" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-right">
+            <div class="preview-bar">
+              <span>Предпросмотр сайта</span>
+              <div class="preview-actions">
+                <button type="button" id="btn-toggle-mockup-5" class="btn btn-outline btn-sm">Показать образец макета</button>
+                <button type="button" class="btn btn-check btn-sm" data-check="5">Проверить решение</button>
+              </div>
+            </div>
+            <div id="mockup-box-5" class="mockup-container">
+              <div class="mockup-label">Эталон-макет страницы (схематичный образец)</div>
+              <div id="mockup-render-5" class="mockup-stage-wide"></div>
+            </div>
+            <div class="iframe-wrap">
+              <iframe id="preview-task5" title="Предпросмотр Задания 5"></iframe>
+            </div>
+            <div id="check-result-5" class="check-panel hidden"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- Экран результатов (защищённый сертификат) -->
+  <section id="results-screen" class="screen">
+    <div id="results-certificate" class="results-container certificate-card">
+      <div id="res-watermark" class="certificate-watermark" aria-hidden="true"></div>
+
+      <div id="tamper-alert" class="tamper-alert hidden">
+        ОБНАРУЖЕНА ПОПЫТКА ПОДДЕЛКИ ДАННЫХ
+      </div>
+
+      <div class="results-content">
+        <div class="results-header">
+          <div class="brand-badge">ЗАЩИЩЁННЫЙ ПРОТОКОЛ РЕЗУЛЬТАТОВ</div>
+          <h1>Экзамен завершён</h1>
+          <p id="res-finish-reason" class="subtitle"></p>
+        </div>
+
+        <div class="results-top-grid">
+          <div class="student-summary-card">
+            <h3>Данные экзаменуемого</h3>
+            <dl class="meta-list">
+              <div><dt>ФИО:</dt><dd id="res-fio">—</dd></div>
+              <div><dt>Группа:</dt><dd id="res-group">—</dd></div>
+              <div><dt>Вариант:</dt><dd id="res-variant">—</dd></div>
+              <div><dt>Затраченное время:</dt><dd id="res-time-spent">—</dd></div>
+              <div><dt>Сворачивания окна:</dt><dd id="res-tab-switches">0</dd></div>
+              <div><dt>Session ID:</dt><dd id="res-session-id" class="mono-sm">—</dd></div>
+            </dl>
+          </div>
+
+          <div class="score-summary-card">
+            <div class="score-circle">
+              <span id="res-total-score" class="score-big">0</span>
+              <span class="score-max">из 100</span>
+            </div>
+            <div class="grade-box">
+              <span class="grade-label">Рекомендуемая оценка</span>
+              <strong id="res-grade" class="grade-value">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="breakdown-card">
+          <h3>Подробный статус по заданиям</h3>
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Задание</th>
+                <th>Баллы</th>
+                <th>Статус выполнения</th>
+              </tr>
+            </thead>
+            <tbody id="res-breakdown-body"></tbody>
+          </table>
+        </div>
+
+        <details id="res-security-log" class="security-log"></details>
+        <div class="signature-box">
+          <div class="signature-label">Код верификации (цифровая подпись SHA-256):</div>
+          <code id="res-signature" class="signature-code">—</code>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="btn-download-json" class="btn btn-primary btn-lg">Скачать файл результата (.json)</button>
+          <button type="button" id="btn-review-from-results" class="btn btn-outline btn-lg">Просмотр работы ученика (PIN)</button>
+          <button type="button" id="btn-restart-from-results" class="btn btn-subtle">Пересдать / Сбросить (PIN преподавателя)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Панель преподавателя -->
+  <section id="teacher-screen" class="screen">
+    <div class="teacher-container">
+      <header class="teacher-header">
+        <div>
+          <div class="brand-badge">РЕЖИМ ПРЕПОДАВАТЕЛЯ</div>
+          <h1>Ведомость и проверка результатов студентов</h1>
+        </div>
+        <div class="teacher-header-actions">
+          <button type="button" id="btn-teacher-load-local" class="btn btn-outline btn-sm">Загрузить с этого ПК</button>
+          <button type="button" id="btn-teacher-clear" class="btn btn-outline btn-sm">Очистить список</button>
+          <button type="button" id="btn-teacher-export-csv" class="btn btn-primary btn-sm" disabled>Скачать ведомость (.csv)</button>
+          <button type="button" id="btn-teacher-back" class="btn btn-subtle btn-sm">Выйти к старту</button>
+        </div>
+      </header>
+
+      <div id="teacher-dropzone" class="dropzone">
+        <div class="dropzone-content">
+          <strong>Перетащите сюда файлы результатов (.json)</strong>
+          <span>или выберите сразу несколько файлов студентов с компьютера</span>
+          <label class="btn btn-primary btn-sm upload-label">
+            Выбрать файлы (.json)
+            <input type="file" id="teacher-file-input" multiple accept=".json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div id="teacher-stats" class="teacher-stats hidden">
+        <div class="stat-pill">Всего работ: <strong id="stat-total">0</strong></div>
+        <div class="stat-pill stat-ok">Подлинники: <strong id="stat-valid">0</strong></div>
+        <div class="stat-pill stat-err">Ошибка подписи: <strong id="stat-invalid">0</strong></div>
+        <div class="stat-pill stat-warn">Подозрение на плагиат: <strong id="stat-plagiarism">0</strong></div>
+      </div>
+
+      <div class="teacher-table-wrap">
+        <table class="teacher-table">
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>ФИО</th>
+              <th>Группа</th>
+              <th>Вар.</th>
+              <th>Решённые задачи (1–5)</th>
+              <th>Время</th>
+              <th>Балл</th>
+              <th>Оценка</th>
+              <th>Свор.</th>
+              <th>Статус проверки и антиплагиата</th>
+            </tr>
+          </thead>
+          <tbody id="teacher-table-body">
+            <tr>
+              <td colspan="10" class="empty-cell">Результаты ещё не загружены.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Модальное окно PIN / пароля -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="auth-modal-title">Подтверждение доступа</h3>
+      <p id="auth-modal-desc"></p>
+      <div class="form-group">
+        <input type="password" id="auth-modal-input" placeholder="Введите код" autocomplete="off">
+        <div id="auth-modal-error" class="error-text hidden">Неверный код!</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="auth-modal-cancel" class="btn btn-outline btn-sm">Отмена</button>
+        <button type="button" id="auth-modal-confirm" class="btn btn-primary btn-sm">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно подтверждения завершения -->
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Завершить экзамен?</h3>
+      <p>После завершения экзамена вы не сможете изменить ответы и код, а результаты будут зафиксированы для сдачи преподавателю.</p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-modal-cancel" class="btn btn-outline btn-sm">Продолжить работу</button>
+        <button type="button" id="confirm-modal-ok" class="btn btn-danger btn-sm">Завершить и подсчитать баллы</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Скрытая песочница для точного вычисления DOM и getComputedStyle -->
+  <iframe id="grading-sandbox" title="Sandbox" aria-hidden="true"></iframe>
+
+  <!-- Уведомления -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <aside id="exam-guard-alert" class="exam-guard-alert" role="alert" aria-live="assertive" hidden>
+    <strong>Действие записано</strong>
+    <p id="guard-message"></p>
+    <p>Событие сохранено в журнале попытки и включается в файл результата. Продолжайте экзамен в полноэкранном режиме.</p>
+    <div><button id="guard-return" type="button" class="btn btn-danger">Вернуться в полный экран</button>
+    <button id="guard-dismiss" type="button" class="btn btn-outline">Понятно</button></div>
+  </aside>
+  <script defer src="exam-guard.js"></script>
+  <script defer src="assets/editor/editor.js"></script>
+  <script defer src="questions.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
