@@ -447,11 +447,6 @@
     });
     document.querySelector('[data-format-editor="code-task5-css"]')?.setAttribute("hidden", "");
     document.getElementById('btn-toggle-mockup-5').textContent = 'Скрыть образец макета';
-    document.querySelectorAll(".editor-hint").forEach((hint) => {
-      hint.textContent = window.ExamEditor && location.protocol !== "file:"
-        ? "Ctrl+Space — подсказки · Ctrl+F — поиск · Tab — отступ"
-        : "Tab — отступ (2 пробела)";
-    });
     if (location.protocol === "file:" || !window.ExamEditor) {
       const notice = document.createElement("div");
       notice.className = "editor-launch-notice";

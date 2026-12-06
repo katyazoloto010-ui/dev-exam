@@ -12,7 +12,7 @@ import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching.js'
 import 'monaco-editor/editor/contrib/comment/browser/comment.js';
 import 'monaco-editor/editor/contrib/linesOperations/browser/linesOperations.js';
 import 'monaco-editor/editor/contrib/multicursor/browser/multicursor.js';
-import { getLanguageService } from 'vscode-html-languageservice';
+import { getLanguageService, getDefaultHTMLDataProvider, TokenType } from 'vscode-html-languageservice';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 
 const assetRoot = new URL('./', document.currentScript.src);
@@ -25,6 +25,32 @@ self.MonacoEnvironment = {
 
 const editors = new Map();
 const htmlService = getLanguageService();
+const htmlTags = getDefaultHTMLDataProvider().provideTags();
+const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+monaco.languages.registerCompletionItemProvider('html', {
+  provideCompletionItems(model, position) {
+    const word = model.getWordUntilPosition(position);
+    if (!/^[a-z][a-z0-9:-]*$/i.test(word.word)) return { suggestions: [] };
+    const beforeWord = model.getLineContent(position.lineNumber).slice(0, word.startColumn - 1);
+    if (!/^\s*$/.test(beforeWord)) return { suggestions: [] };
+    const offset = model.getOffsetAt(position);
+    const scanner = htmlService.createScanner(model.getValue());
+    let token;
+    do { token = scanner.scan(); }
+    while (token !== TokenType.EOS && scanner.getTokenEnd() < offset);
+    // Suggest bare tag names only in HTML text, never in attributes, comments or CSS.
+    if (token !== TokenType.Content) return { suggestions: [] };
+    const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+    return { suggestions: htmlTags.filter(tag => tag.name.startsWith(word.word.toLowerCase())).map(tag => ({
+      label: tag.name,
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: voidTags.has(tag.name) ? `<${tag.name}>` : `<${tag.name}>…</${tag.name}>`,
+      insertText: voidTags.has(tag.name) ? `<${tag.name}>$0` : `<${tag.name}>$0</${tag.name}>`,
+      insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+      filterText: tag.name, sortText: `${tag.name === word.word.toLowerCase() ? '0' : '1'}${tag.name}`, range
+    })) };
+  }
+});
 window.ExamEditor = {
   create(textarea, language, onChange) {
     const host = document.createElement('div');
@@ -40,6 +66,8 @@ window.ExamEditor = {
       fontSize: 14, lineHeight: 22, tabSize: 2, insertSpaces: true,
       scrollBeyondLastLine: false, fixedOverflowWidgets: true,
       quickSuggestions: { other: true, comments: false, strings: true },
+      quickSuggestionsDelay: 100, snippetSuggestions: 'top', tabCompletion: 'on',
+      suggestSelection: 'first', wordBasedSuggestions: 'off',
       suggestOnTriggerCharacters: true, autoClosingBrackets: 'always',
       autoClosingQuotes: 'always', autoIndent: 'full',
       bracketPairColorization: { enabled: true }, padding: { top: 12, bottom: 12 },
